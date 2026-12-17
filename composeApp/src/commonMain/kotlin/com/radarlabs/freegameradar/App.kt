@@ -63,11 +63,11 @@ fun App(
         val currentRoute = navBackStackEntry?.destination?.route
         var isBottomBarVisible by remember { mutableStateOf(true) }
 
-        AppContainer { gameRepository, notificationRepository, _, reviewSettingsRepository ->
+        AppContainer(userStatsRepository = userStatsRepository) { gameRepository, notificationRepository, statsRepo, reviewSettingsRepository ->
             val reviewViewModel: ReviewViewModel = viewModel { ReviewViewModel(reviewSettingsRepository) }
             val gameViewModel: GameViewModel = viewModel { GameViewModel() }
             val notificationViewModel: NotificationViewModel = viewModel { NotificationViewModel(notificationRepository, gameRepository) }
-            val userStatsViewModel: UserStatsViewModel = viewModel { UserStatsViewModel(userStatsRepository, gameRepository) }
+            val userStatsViewModel: UserStatsViewModel = viewModel { UserStatsViewModel(statsRepo, gameRepository) }
             val settingsViewModel: SettingsViewModel = viewModel { SettingsViewModel(authRepository, userSettingsRepository) }
             val userPreferencesViewModel: UserPreferencesViewModel = viewModel { UserPreferencesViewModel(userSettingsRepository) }
             val setupViewModel: SetupViewModel = viewModel { SetupViewModel(userSettingsRepository, authRepository) }
