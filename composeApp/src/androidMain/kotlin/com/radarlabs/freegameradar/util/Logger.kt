@@ -4,10 +4,18 @@ import android.util.Log
 
 actual object Logger {
     actual fun d(tag: String, message: String) {
-        Log.d(tag, message)
+        try {
+            Log.d(tag, message)
+        } catch (e: Throwable) {
+            println("[$tag] $message")
+        }
     }
 
     actual fun e(tag: String, message: String, throwable: Throwable?) {
-        Log.e(tag, message, throwable)
+        try {
+            Log.e(tag, message, throwable)
+        } catch (e: Throwable) {
+            println("[$tag] $message ${throwable?.message ?: ""}")
+        }
     }
 }
