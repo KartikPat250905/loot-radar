@@ -514,6 +514,7 @@ fun GameDetailScreen(
                                     if (!isClaimed && !isGiveawayEnded) {
                                         g.id?.let { id ->
                                             userStatsViewModel.addToClaimedValue(id, g.worth)
+                                            userStatsViewModel.recordClaimedGame(g)
                                             reviewViewModel.onSuccessfulClaim()
                                         }
                                     }
