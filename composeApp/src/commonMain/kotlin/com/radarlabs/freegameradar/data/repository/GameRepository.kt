@@ -123,4 +123,13 @@ class GameRepository(
 
     fun getFreeGames(forceRefresh: Boolean = false): Flow<List<GameDto>> =
         getFreeGamesState(forceRefresh).mapNotNull { it }
+
+    suspend fun getCachedGameIds(): Set<Long> = withContext(Dispatchers.IO) {
+        try {
+            database.gameQueries.selectAll().executeAsList().mapNotNull { it.id }.toSet()
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            emptySet()
+        }
+    }
 }
