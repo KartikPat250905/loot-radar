@@ -249,7 +249,11 @@ fun AppNavigation(
         }
 
         composable(Screen.Stats.route) {
-            StatsScreen(viewModel = userStatsViewModel, modifier = Modifier.padding(innerPadding))
+            StatsScreen(
+                viewModel = userStatsViewModel,
+                navController = navController,
+                modifier = Modifier.padding(innerPadding)
+            )
         }
 
         composable(Screen.Details.route) { backStackEntry ->
