@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import com.radarlabs.freegameradar.core.createSettings
 import com.radarlabs.freegameradar.data.DatabaseDriverFactory
-import com.radarlabs.freegameradar.data.auth.AuthRepositoryImpl
 import com.radarlabs.freegameradar.data.remote.ApiService
 import com.radarlabs.freegameradar.data.repository.GameRepository
 import com.radarlabs.freegameradar.data.repository.NotificationRepository
@@ -15,6 +14,7 @@ import com.radarlabs.freegameradar.review.ReviewSettingsRepositoryImpl
 
 @Composable
 fun AppContainer(
+    userStatsRepository: UserStatsRepository,
     content: @Composable (
         gameRepository: GameRepository,
         notificationRepository: NotificationRepository,
@@ -28,9 +28,7 @@ fun AppContainer(
     val apiService = remember { ApiService() }
     val gameRepository = remember { GameRepository(apiService) }
     val notificationRepository = remember { NotificationRepository(database) }
-    val authRepository = remember { AuthRepositoryImpl() }
     val settings = remember { createSettings() } // Use the new factory
-    val userStatsRepository = remember { UserStatsRepository(authRepository, settings) }
     val reviewSettingsRepository = remember { ReviewSettingsRepositoryImpl(settings) }
 
     content(gameRepository, notificationRepository, userStatsRepository, reviewSettingsRepository)
