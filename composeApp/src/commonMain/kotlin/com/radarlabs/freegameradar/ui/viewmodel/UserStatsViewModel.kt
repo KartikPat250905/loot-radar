@@ -3,13 +3,18 @@ package com.radarlabs.freegameradar.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.radarlabs.freegameradar.data.model.PlatformStat
+import com.radarlabs.freegameradar.data.models.ClaimedGame
+import com.radarlabs.freegameradar.data.models.GameDto
 import com.radarlabs.freegameradar.data.repository.GameRepository
 import com.radarlabs.freegameradar.data.repository.UserStatsRepository
 import com.radarlabs.freegameradar.util.Logger
+import kotlin.math.round
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -55,7 +60,58 @@ class UserStatsViewModel(
             initialValue = emptyMap()
         )
 
+    val claimedGameSnapshots: StateFlow<List<ClaimedGame>> = userStatsRepository.getClaimedGameSnapshots()
+        .map { snapshots ->
+            snapshots.distinctBy { it.id }
+                .sortedWith(
+                    compareBy<ClaimedGame> { it.claimedAtMillis == 0L }
+                        .thenByDescending { it.claimedAtMillis }
+                )
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            initialValue = emptyList()
+        )
+
+    val earlierClaimsCount: StateFlow<Int> = combine(claimedGameIds, claimedGameSnapshots) { ids, snapshots ->
+        val snapshotIds = snapshots.map { it.id }.toSet()
+        ids.count { it !in snapshotIds }
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.Eagerly,
+        initialValue = 0
+    )
+
+    val earlierClaimsValue: StateFlow<Double> = combine(claimedValue, claimedGameSnapshots) { totalValue, snapshots ->
+        val snapshotSum = snapshots.sumOf { it.worth }
+        val diff = totalValue.toDouble() - snapshotSum
+        val rounded = round(diff * 100.0) / 100.0
+        maxOf(0.0, rounded)
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.Eagerly,
+        initialValue = 0.0
+    )
+
+    private val _cachedGameIds = MutableStateFlow<Set<Long>>(emptySet())
+    val cachedGameIds: StateFlow<Set<Long>> = _cachedGameIds.asStateFlow()
+
     init {
+        refreshCachedGameIds()
+        viewModelScope.launch {
+            claimedGameSnapshots.collect {
+                refreshCachedGameIds()
+            }
+        }
+        viewModelScope.launch {
+            try {
+                userStatsRepository.backfillMissingSnapshots()
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                Logger.e("UserStatsViewModel", "Error in backfillMissingSnapshots on startup: ", e)
+            }
+        }
         viewModelScope.launch {
             userStatsRepository.getClaimedValue().collect { value ->
                 Logger.d("UserStatsViewModel", "Claimed value updated: $value")
@@ -191,7 +247,45 @@ class UserStatsViewModel(
                 val validWorth = parsePriceToFloat(worthString)
                 userStatsRepository.addToClaimedValue(gameId, validWorth)
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 Logger.e("UserStatsViewModel", "Error adding to claimed value: ", e)
+            }
+        }
+    }
+
+    fun recordClaimedGame(game: GameDto) {
+        viewModelScope.launch {
+            try {
+                userStatsRepository.recordClaimedGame(game)
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                Logger.e("UserStatsViewModel", "Error recording claimed game snapshot: ", e)
+            }
+        }
+    }
+
+    fun backfillMissingSnapshots() {
+        viewModelScope.launch {
+            try {
+                userStatsRepository.backfillMissingSnapshots()
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                Logger.e("UserStatsViewModel", "Error backfilling missing snapshots: ", e)
+            }
+        }
+    }
+
+    fun resetStats() {
+        userStatsRepository.resetStats()
+    }
+
+    fun refreshCachedGameIds() {
+        viewModelScope.launch {
+            try {
+                _cachedGameIds.value = gameRepository.getCachedGameIds()
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                Logger.e("UserStatsViewModel", "Error refreshing cached game IDs: ", e)
             }
         }
     }
