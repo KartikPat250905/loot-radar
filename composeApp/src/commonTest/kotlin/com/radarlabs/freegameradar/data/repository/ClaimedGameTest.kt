@@ -282,4 +282,18 @@ class ClaimedGameTest {
         assertEquals(19.99f, repo.getClaimedValue().first())
         assertEquals(listOf(42L), repo.getClaimedGameIds().first())
     }
+
+    @Test
+    fun testCorruptJsonInSnapshotKeyIsNotOverwrittenByRecordClaimedGame() = runBlocking {
+        val settings = FakeObservableSettings()
+        val repo = createRepository(settings)
+
+        val corruptJson = "{ invalid json content }"
+        settings.putString("claimed_games_snapshot", corruptJson)
+
+        val game = GameDto(id = 101L, title = "Game 101", worth = "$10.00")
+        repo.recordClaimedGame(game)
+
+        assertEquals(corruptJson, settings.getString("claimed_games_snapshot", ""))
+    }
 }
