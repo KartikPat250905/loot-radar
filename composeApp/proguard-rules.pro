@@ -9,6 +9,11 @@
 -keepattributes *Annotation*, InnerClasses
 -dontnote kotlinx.serialization.AnnotationsKt
 
+# Keep kotlinx.serialization generated serializers for data models
+-keepclassmembers class com.radarlabs.freegameradar.data.models.** { *** Companion; }
+-keepclasseswithmembers class com.radarlabs.freegameradar.data.models.** { kotlinx.serialization.KSerializer serializer(...); }
+-keep,includedescriptorclasses class com.radarlabs.freegameradar.data.models.**$$serializer { *; }
+
 # Keep generic signature (for reflection and serialization)
 -keepattributes Signature
 
