@@ -89,13 +89,13 @@ class UserStatsRepository(private val authRepository: AuthRepository, private va
         }
     }
 
-    fun getClaimedGameSnapshotsSync(): List<ClaimedGame> {
+    fun getClaimedGameSnapshotsSync(): List<ClaimedGame>? {
         val json = settings.getString(CLAIMED_GAMES_SNAPSHOT_KEY, "[]")
         return try {
             Json.decodeFromString<List<ClaimedGame>>(json)
         } catch (e: Exception) {
             Logger.e("UserStatsRepository", "Failed to parse claimed games snapshot sync: ", e)
-            emptyList()
+            null
         }
     }
 
@@ -329,7 +329,8 @@ class UserStatsRepository(private val authRepository: AuthRepository, private va
         val gameId = game.id ?: return@withContext
         snapshotMutex.withLock {
             try {
-                val currentSnapshots = getClaimedGameSnapshotsSync().toMutableList()
+                val snapshots = getClaimedGameSnapshotsSync() ?: return@withLock
+                val currentSnapshots = snapshots.toMutableList()
 
                 if (currentSnapshots.any { it.id == gameId }) {
                     Logger.d("UserStatsRepository", "Snapshot already exists for game ID: $gameId")
@@ -367,7 +368,8 @@ class UserStatsRepository(private val authRepository: AuthRepository, private va
 
                 if (timestampsMap.isEmpty()) return@withLock
 
-                val currentSnapshots = getClaimedGameSnapshotsSync().toMutableList()
+                val snapshots = getClaimedGameSnapshotsSync() ?: return@withLock
+                val currentSnapshots = snapshots.toMutableList()
                 val existingSnapshotIds = currentSnapshots.map { it.id }.toSet()
                 val missingIds = timestampsMap.keys - existingSnapshotIds
 
